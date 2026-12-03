@@ -105,6 +105,22 @@
 	
 	
 	\subsection{Optimale orde}
+
+\subsubsection{Invloed van de veeltermgraad}
+
+Figuur~\ref{fig:opdracht10} toont de elf meetpunten uit \texttt{data3.mat} samen met een veelterm van graad 1 en een veelterm van graad 10. De code staat in codefragment~\ref{code:opdracht10}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{src/opdracht10.png}
+    \caption{Kleinstekwadratenbenaderingen van de meetpunten met veeltermen van graad 1 en 10. De verticale schaal verschilt per plot.}
+    \label{fig:opdracht10}
+\end{figure}
+
+De rechte van graad 1 daalt licht en blijft over het hele interval tussen ongeveer \(0{,}27\) en \(0{,}45\). Ze mist daardoor zowel het plateau op hoogte 1 tussen \(x=0{,}3\) en \(x=0{,}6\) als de meetwaarden op hoogte 0 aan weerszijden. De graad is te laag om beide overgangen te modelleren.
+
+De veelterm van graad 10 gaat door alle elf meetpunten. Tussen de meetpunten slingert de curve sterk, vooral aan de randen. Zo zijn de meetwaarden bij \(x=0{,}9\) en \(x=1\) beide 0, terwijl de veelterm rond \(x=0{,}969\) daalt tot ongeveer \(-2{,}53\). De figuur toont dat een vrijwel nulresidu op de meetpunten kan samengaan met sterke schommelingen tussen die punten.
+
 	
 	
 	
@@ -143,5 +159,8 @@
 	\subsection{Oplossen door normaalvergelijkingen}
 		\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{kkb\_normaalvgl.m}}, label={code:opdracht8}]{src/util/kkb_normaalvgl.m}
 		
+
+\subsection{Invloed van de veeltermgraad}
+\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{opdracht10.m}}, label={code:opdracht10}]{src/opdracht10.m}
 
 \end{document}
