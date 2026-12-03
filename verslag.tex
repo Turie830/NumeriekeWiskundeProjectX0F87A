@@ -69,6 +69,9 @@
 	
 	\subsection{QR-ontbinding}
 	
+	De functie \texttt{grams1} in codefragment~\ref{code:4} gebruikt de gemodificeerde Gram-Schmidt-methode om \(A\) te ontbinden als \(A=QR\). Ze normaliseert telkens de huidige kolom van \(V\) om een kolom van \(Q\) te vormen. Daarna trekt ze de projectie op die kolom van \(Q\) meteen af van alle volgende kolommen van \(V\).  De projectiecoëfficiënten en de normen komen in de bovendriehoeksmatrix \(R\).
+	
+	De functie \texttt{grams2} in codefragment~\ref{code:5}  gebruikt de klassieke Gram-Schmidt-methode. Voor elke kolom berekent ze de projecties op de eerder gevonden kolommen van \(Q\) telkens met de oorspronkelijke kolom van \(A\). Ze trekt die projecties af van de werkvector \(v\) en normaliseert de overblijvende vector om de volgende kolom van \(Q\) te krijgen.
 	
 	
 	\section{Studie van de besproken methodes}
@@ -103,7 +106,10 @@
 	
 	\label{code:3}\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small]{src/util/solve_lu_pivot.m}
 	
+	\subsection{Oplossen door QR-ontbinding}
+	\label{code:4}\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small]{src/util/grams1.m}
 
+	\label{code:5}\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small]{src/util/grams2.m}
 
 
 
