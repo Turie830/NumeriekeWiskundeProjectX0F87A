@@ -81,6 +81,15 @@
 	\section{Toepassing: Veelterm data-fitting}
 	
 	\subsection{Normaalvergelijkingen}
+	
+	De functie \texttt{kkb\_normaalvgl} in codefragment~\ref{code:opdracht8} berekent een kleinstekwadratenbenadering van de meetpunten \((x_i,y_i)\) met een veelterm van graad \(n\).
+	Ze bouwt de Vandermondematrix \(A\) op, met in rij \(i\) de waarden \(1,x_i,\ldots,x_i^n\). De meetwaarden \(y_i\) vormen de vector \(b\).
+	
+	De functie berekent \(G=A^*A\) en het rechterlid \(A^*b\). Met \texttt{chol} vindt ze een bovendriehoeksmatrix \(R\) waarvoor \(G=R^*R\). Ze lost eerst \(R^*z=A^*b\) op met voorwaartse substitutie en daarna \(Rc=z\) met achterwaartse substitutie via \texttt{asubst}.
+	De coëfficiënten in \(c\) staan van laagste naar hoogste macht. Om dezelfde volgorde als \texttt{polyfit} te krijgen, draait \texttt{flipud} de volgorde om en zet \verb|.'| de kolomvector om in een rijvector.
+	
+	Voor \(m\) meetpunten en \(k=n+1\) coëfficiënten kost de berekening van \(A^*A\) \(O(mk^2)\) bewerkingen. De berekening van \(A^*b\) kost \(O(mk)\), de Cholesky-factorisatie \(O(k^3)\) en elke substitutie \(O(k^2)\). Omdat \(m \geq k\), is de totale grootteorde \(O(mk^2)\).
+	
 
 	\subsection{QR-factorisatie}
 	
@@ -112,5 +121,10 @@
 	\label{code:5}\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small]{src/util/grams2.m}
 
 
+	
+	
+	\subsection{Oplossen door normaalvergelijkingen}
+		\label{code:opdracht8}\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small]{src/util/kkb_normaalvgl.m}
+		
 
 \end{document}
