@@ -132,6 +132,43 @@
 	
 	
 	
+\clearpage
+\subsubsection{Conditionering van de normaalvergelijkingen}
+
+De functie \texttt{kkb\_normaalvgl} past Cholesky-factorisatie toe op
+\(G=A^*A\). In exacte rekenkunde geldt voor elke vector \(z\)
+\[
+z^*Gz=\|Az\|_2^2.
+\]
+Daarom is \(G\) positief definiet als \(A\) volle kolomrang heeft. Voor
+een veelterm van graad \(n\) zijn daarvoor minstens \(n+1\) verschillende
+meetpunten \(x_i\) nodig. Een niet-nulle veelterm van graad hoogstens
+\(n\) kan immers hoogstens \(n\) verschillende nulpunten hebben.
+Bij minder dan \(n+1\) verschillende meetpunten is \(G\) singulier en
+kan de Cholesky-factorisatie met strikt positieve pivots niet worden
+uitgevoerd.
+
+Als \(A\) volle kolomrang heeft, zijn de eigenwaarden van \(G\) de
+kwadraten van de singuliere waarden van \(A\). Omdat \(G\) hermitisch en
+positief definiet is, volgt voor het conditiegetal in de 2-norm
+\[
+\kappa_2(A^*A)
+= \frac{\lambda_{\max}(A^*A)}{\lambda_{\min}(A^*A)}
+= \frac{\sigma_{\max}(A)^2}{\sigma_{\min}(A)^2}
+= \kappa_2(A)^2.
+\]
+
+Bij een hoge graad kunnen de kolommen van de Vandermondematrix bijna
+lineair afhankelijk worden. Daardoor kan \(\sigma_{\min}(A)\) klein
+worden ten opzichte van \(\sigma_{\max}(A)\). In de normaalvergelijkingen
+wordt die verhouding gekwadrateerd. Zodra de kleinste eigenwaarde van
+\(G\) van dezelfde grootteorde is als de afrondingsfouten bij het
+vormen van \(G\), kan de berekende matrix haar positieve definietheid
+verliezen. Ook tijdens de factorisatie kan afronding een niet-positieve
+pivot opleveren. Daardoor kan \texttt{chol} falen, zelfs als \(A\) in
+exacte rekenkunde volle kolomrang heeft. Een QR-factorisatie werkt
+rechtstreeks met \(A\) en vermijdt dit kwadrateren van het conditiegetal.
+
 	\section{Besluit}
 	
 	
