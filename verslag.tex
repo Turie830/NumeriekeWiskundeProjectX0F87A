@@ -40,7 +40,9 @@
 	zo eenvoudig mogelijk blijft.
 	
 	\section{Numerieke technieken om een stelsel op te lossen}
+	
 	\subsection{Inverteren}
+	
 	Om het stelsel \(Ax=b\) op te lossen, is het beter om 
 	\begin{equation}
 		x = A \label{eq:1}
@@ -53,23 +55,16 @@
 	
 	Bij \ref{eq:1} krijgen we ook een kleiner residu, bij \ref{eq:2} kunnen afrondingsfouten voorkomen bij zowel de berekening van de inverse als de vermenigvuldiging met \(b\). De backslash-operator levert doorgaans een kleiner residu.
 	
-	
-	
-	 De functie \ref{code:1} krijgt de coëfficiëntenmatrix \(A\) en
+	De functie \ref{code:1} krijgt de coëfficiëntenmatrix \(A\) en
 	het rechterlid \(b\) als invoer. Ze berekent \(A^{-1}\) met \texttt{inv}
 	en geeft de oplossing \(x = A^{-1}b\) terug.
 	
 	
-	
 	\subsection{LU-ontbinding}
 	
-	De functie \ref{code:2} ...
+	De functie \texttt{solve\_lu} in codefragment~\ref{code:2} lost het stelsel \(Ax=b\) op. Eerst past \texttt{gauss1} Gauss-eliminatie toe op de uitgebreide matrix \([A \mid b]\). Als spil kiest de functie het eerste niet-nulelement in de huidige kolom vanaf de huidige rij. Daarna berekent \texttt{asubst} de oplossing \(x\) met achterwaartse substitutie.
 	
-	De functie \ref{code:3} ...
-	
-	
-	
-	
+	De functie \texttt{solve\_lu\_pivot} in codefragment~\ref{code:3} gebruikt \texttt{gauss2} voor de eliminatie. Deze functie kiest in hetzelfde deel van de kolom het element met de grootste absolute waarde als spil. Die keuze beperkt doorgaans de afrondingsfouten. Daarna berekent \texttt{asubst} opnieuw de oplossing \(x\) met achterwaartse substitutie.
 	
 	
 	\subsection{QR-ontbinding}
