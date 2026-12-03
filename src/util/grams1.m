@@ -1,4 +1,4 @@
-function [Q,R] = gramms1(A)
+function [Q,R] = grams1(A)
 
 [n,n] = size(A);
 
