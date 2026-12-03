@@ -8,6 +8,8 @@
 \usepackage{booktabs}
 \usepackage{listings}
 
+\setlength{\headheight}{47pt}
+
 \title{Practicum Numerieke Wiskunde}
 \author{Arthur Pintelon, Obe Willaert, Joran Naessens}
 \date{Academiejaar 2026-2027}
@@ -73,6 +75,14 @@
 	
 	De functie \texttt{grams2} in codefragment~\ref{code:5}  gebruikt de klassieke Gram-Schmidt-methode. Voor elke kolom berekent ze de projecties op de eerder gevonden kolommen van \(Q\) telkens met de oorspronkelijke kolom van \(A\). Ze trekt die projecties af van de werkvector \(v\) en normaliseert de overblijvende vector om de volgende kolom van \(Q\) te krijgen.
 	
+	De functies \texttt{solve\_grams1}, \texttt{solve\_grams2} en \texttt{solve\_qr} lossen het stelsel \(Ax=b\) op via een	QR-ontbinding \(A=QR\). Door \(QRx=b\) links te vermenigvuldigen met \(Q^*\) en \(Q^*Q=I\) te gebruiken, krijgen we
+	\[
+	Rx=Q^*b.
+	\]
+	Omdat \(R\) bovendriehoekig is, kan MATLAB dit stelsel oplossen met achterwaartse substitutie via de backslash-operator.
+	
+	De functie \texttt{solve\_grams1} in codefragment~\ref{code:opdracht5.1} berekent \(Q\) en \(R\) met de gemodificeerde Gram-Schmidt-methode via \texttt{grams1}. De functie \texttt{solve\_grams2} in
+	codefragment~\ref{opdracht:5.2} gebruikt de klassieke Gram-Schmidt-methode via \texttt{grams2}. De functie \texttt{solve\_qr} in codefragment~\ref{opdracht:5.3} gebruikt de ingebouwde MATLAB-functie \texttt{qr} om \(Q\) en \(R\) te berekenen.
 	
 	\section{Studie van de besproken methodes}
 	
@@ -108,23 +118,30 @@
 	\section{MATLAB-code}
 	
 	\subsection{Oplossen door inverteren}
-	\label{code:1}\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small]{src/util/solve_inv.m}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{solve\_inv.m}}, label={code:1}]{src/util/solve_inv.m}
 	
 	\subsection{Oplossen door LU-ontbinding}
-	\label{code:2}\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small]{src/util/solve_lu.m}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{solve\_lu.m}}, label={code:2}]{src/util/solve_lu.m}
 	
-	\label{code:3}\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small]{src/util/solve_lu_pivot.m}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{solve\_lu\_pivot.m}}, label={code:3}]{src/util/solve_lu_pivot.m}
 	
 	\subsection{Oplossen door QR-ontbinding}
-	\label{code:4}\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small]{src/util/grams1.m}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{grams1.m}}, label={code:4}]{src/util/grams1.m}
 
-	\label{code:5}\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small]{src/util/grams2.m}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{grams2.m}}, label={code:5}]{src/util/grams2.m}
+
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{solve\_grams1.m}}, label={code:opdracht5.1}]{src/util/solve_grams1.m}
+	
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{solve\_grams2.m}}, label={opdracht:5.2}]{src/util/solve_grams2.m}
+	
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{solve\_qr.m}}, label={opdracht:5.3}]{src/util/solve_qr.m}
+	
 
 
 	
 	
 	\subsection{Oplossen door normaalvergelijkingen}
-		\label{code:opdracht8}\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small]{src/util/kkb_normaalvgl.m}
+		\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{kkb\_normaalvgl.m}}, label={code:opdracht8}]{src/util/kkb_normaalvgl.m}
 		
 
 \end{document}
