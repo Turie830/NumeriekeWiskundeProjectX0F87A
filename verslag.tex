@@ -103,24 +103,32 @@
 
 	\subsection{QR-factorisatie}
 	
+	De functie \texttt{kkb\_qr} berekent een kleinstekwadratenbenadering van de meetpunten \((x_i,y_i)\) met een veelterm van graad \(n\). Ze bouwt een Vandermondematrix \(A\) op waarvan rij \(i\) de waarden \(x_i^n,x_i^{n-1},\ldots,x_i,1\) bevat. De meetwaarden \(y_i\) vormen de kolomvector \(b\).
+	
+	Met \verb|qr(A,'econ')| berekent de functie de compacte QR-factorisatie \(A=QR\). De kolommen van \(Q\) zijn orthonormaal en \(R\) is bovendriehoekig. Als \(A\) volle kolomrang heeft, volgt de kleinstekwadratenoplossing uit het stelsel \(Rc=Q^*b\). De functie berekent eerst \(Q^*b\) en lost daarna het stelsel op met de backslash-operator. De coëfficiënten in \(c\) staan door de volgorde van de kolommen van \(A\) al van hoogste naar laagste macht, zoals bij \texttt{polyfit}. Met \verb|c.'| zet de functie ze om in een rijvector.
+	
+	Voor \(m\) meetpunten en \(k=n+1\) coëfficiënten kost de QR-factorisatie \(O(mk^2)\) bewerkingen. De berekening van \(Q^*b\) kost \(O(mk)\) en de achterwaartse substitutie \(O(k^2)\). De totale grootteorde is dus \(O(mk^2)\), net als bij de normaalvergelijkingen. De QR-methode werkt rechtstreeks met \(A\) en vermijdt de kwadratering van het conditiegetal die optreedt bij het vormen van \(A^*A\).
+	
+	
+	
 	
 	\subsection{Optimale orde}
-
-\subsubsection{Invloed van de veeltermgraad}
-
-Figuur~\ref{fig:opdracht10} toont de elf meetpunten uit \texttt{data3.mat} samen met een veelterm van graad 1 en een veelterm van graad 10. De code staat in codefragment~\ref{code:opdracht10}.
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=\linewidth]{src/opdracht10.png}
-    \caption{Kleinstekwadratenbenaderingen van de meetpunten met veeltermen van graad 1 en 10. De verticale schaal verschilt per plot.}
-    \label{fig:opdracht10}
-\end{figure}
-
-De rechte van graad 1 daalt licht en blijft over het hele interval tussen ongeveer \(0{,}27\) en \(0{,}45\). Ze mist daardoor zowel het plateau op hoogte 1 tussen \(x=0{,}3\) en \(x=0{,}6\) als de meetwaarden op hoogte 0 aan weerszijden. De graad is te laag om beide overgangen te modelleren.
-
-De veelterm van graad 10 gaat door alle elf meetpunten. Tussen de meetpunten slingert de curve sterk, vooral aan de randen. Zo zijn de meetwaarden bij \(x=0{,}9\) en \(x=1\) beide 0, terwijl de veelterm rond \(x=0{,}969\) daalt tot ongeveer \(-2{,}53\). De figuur toont dat een vrijwel nulresidu op de meetpunten kan samengaan met sterke schommelingen tussen die punten.
-
+	
+	\subsubsection{Invloed van de veeltermgraad}
+	
+	Figuur~\ref{fig:opdracht10} toont de elf meetpunten uit \texttt{data3.mat} samen met een veelterm van graad 1 en een veelterm van graad 10. De code staat in codefragment~\ref{code:opdracht10}.
+	
+	\begin{figure}[htbp]
+		\centering
+		\includegraphics[width=\linewidth]{src/opdracht10.png}
+		\caption{Kleinstekwadratenbenaderingen van de meetpunten met veeltermen van graad 1 en 10. De verticale schaal verschilt per plot.}
+		\label{fig:opdracht10}
+	\end{figure}
+	
+	De rechte van graad 1 daalt licht en blijft over het hele interval tussen ongeveer \(0{,}27\) en \(0{,}45\). Ze mist daardoor zowel het plateau op hoogte 1 tussen \(x=0{,}3\) en \(x=0{,}6\) als de meetwaarden op hoogte 0 aan weerszijden. De graad is te laag om beide overgangen te modelleren.
+	
+	De veelterm van graad 10 gaat door alle elf meetpunten. Tussen de meetpunten slingert de curve sterk, vooral aan de randen. Zo zijn de meetwaarden bij \(x=0{,}9\) en \(x=1\) beide 0, terwijl de veelterm rond \(x=0{,}969\) daalt tot ongeveer \(-2{,}53\). De figuur toont dat een vrijwel nulresidu op de meetpunten kan samengaan met sterke schommelingen tussen die punten.
+	
 	
 	
 	
@@ -159,8 +167,12 @@ De veelterm van graad 10 gaat door alle elf meetpunten. Tussen de meetpunten sli
 	\subsection{Oplossen door normaalvergelijkingen}
 		\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{kkb\_normaalvgl.m}}, label={code:opdracht8}]{src/util/kkb_normaalvgl.m}
 		
-
-\subsection{Invloed van de veeltermgraad}
-\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{opdracht10.m}}, label={code:opdracht10}]{src/opdracht10.m}
+	\subsection{Oplossen door QR-factorisatie}
+		\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{kkb\_normaalvgl.m}}, label={code:opdracht9}]{src/util/kkb_qr.m}
+	
+	\subsection{Invloed van de veeltermgraad}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{opdracht10.m}}, label={code:opdracht10}]{src/opdracht10.m}
+	
+	
 
 \end{document}
