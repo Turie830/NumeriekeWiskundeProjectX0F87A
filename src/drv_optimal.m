@@ -41,3 +41,7 @@ ylabel('\epsilon_i = ||F^i - F^{i+1}||_2');
 grid on;
 legend('Location', 'best');
 exportgraphics(figuur, fullfile(scriptMap, 'opdracht12.png'), 'Resolution', 200);
+
+% Opdracht 13: pas het stopcriterium toe op dezelfde meetpunten.
+[coefficienten, optimaleGraad] = kkb_polyfit_optimal(x, y);
+fprintf('Gekozen veeltermgraad: %d\n', optimaleGraad);
