@@ -84,6 +84,7 @@
 	De functie \texttt{solve\_grams1} in codefragment~\ref{code:opdracht5.1} berekent \(Q\) en \(R\) met de gemodificeerde Gram-Schmidt-methode via \texttt{grams1}. De functie \texttt{solve\_grams2} in
 	codefragment~\ref{opdracht:5.2} gebruikt de klassieke Gram-Schmidt-methode via \texttt{grams2}. De functie \texttt{solve\_qr} in codefragment~\ref{opdracht:5.3} gebruikt de ingebouwde MATLAB-functie \texttt{qr} om \(Q\) en \(R\) te berekenen.
 	
+<<<<<<< Updated upstream
 
 	Figuur~\ref{fig:grafiek} toont $|r_{jj}|$ voor de matrix $A$ uit
 	\texttt{data1.mat}. We nemen de absolute waarde omdat het teken van de
@@ -92,12 +93,19 @@
 	codefragment~\ref{code:opdracht6}.
 
 	\begin{figure}[htbp]
+=======
+	 Figuur~\ref{fig:grafiek} toont $|r_{jj}|$ in functie van $j$ voor \texttt{grams1} (codefragment~\ref{code:4}), \texttt{grams2} (codefragment~\ref{code:5}) en de ingebouwde \texttt{qr}, samen met de exacte waarde $2^{-j}$. De code staat in codefragment~\ref{opdracht:6}.
+	
+	
+	\begin{figure}
+>>>>>>> Stashed changes
 		\centering
 		\includegraphics[width=0.8\linewidth]{src/grafiek}
 		\caption{Diagonaalelementen $|r_{jj}|$ voor \texttt{grams1}, \texttt{grams2}
 		en \texttt{qr} op \texttt{data1.mat}, met referentie $2^{-j}$.}
 		\label{fig:grafiek}
 	\end{figure}
+<<<<<<< Updated upstream
 
 	Voor de meegeleverde matrix is $|r_{11}|\approx 0{,}0528$ voor de
 	ingebouwde \texttt{qr}, terwijl de referentie bij $j=1$ gelijk is aan
@@ -121,6 +129,13 @@
 	na de vorige aftrekkingen. Daardoor heeft het verlies aan
 	orthogonaliteit hier minder invloed op de volgende diagonaalelementen.
 
+=======
+	
+	De resultaten van \texttt{grams1} en \texttt{qr} vallen vrijwel samen. Beide volgen de dalende trend van $2^{-j}$ tot ongeveer $j\approx 50$, waar $r_{jj}\approx 10^{-15}$. Daarna vlakken ze af rond $10^{-17}$, wat overeenkomt met de machineprecisie $\eps\approx 10^{-16}$: kleinere waarden kunnen niet meer nauwkeurig voorgesteld worden. De methode \texttt{grams2} volgt de exacte waarden slechts tot ongeveer $j\approx 25$ en blijft daarna steken tussen $10^{-8}$ en $10^{-6}$, dus rond $\sqrt{\eps}$ en zo'n acht ordes boven het niveau van de andere twee. Vanaf dat punt zijn de berekende $r_{jj}$ van \texttt{grams2} niet meer betekenisvol.
+	
+	De nauwkeurigste van de twee zelfgeïmplementeerde methodes is dus \texttt{grams1} (algoritme~1). Het verschil volgt uit de manier waarop de projecties berekend worden. In \texttt{grams2} (klassiek Gram-Schmidt) wordt elk inproduct $r_{ij}=\mathbf{q}_i^*\mathbf{a}_j$ berekend met de oorspronkelijke kolom $\mathbf{a}_j$. Een afrondingsfout in een eerder berekende $\mathbf{q}_i$ wordt daardoor nooit gecorrigeerd en de vectoren $\mathbf{q}_j$ verliezen hun orthogonaliteit. In \texttt{grams1} (gewijzigd Gram-Schmidt) wordt $\mathbf{v}_j$ na elke projectie bijgewerkt en gebruikt de volgende projectie $r_{ij}=\mathbf{q}_i^*\mathbf{v}_j$ de reeds gecorrigeerde vector, zodat een deel van de fout bij de volgende stap verdwijnt. In de literatuur wordt de orthogonaliteitsfout geschat op $O(\eps\,\kappa(A)^2)$ voor klassiek en op $O(\eps\,\kappa(A))$ voor gewijzigd Gram-Schmidt \cite{bjorck1967,giraud2005}. Omdat $\kappa(A)$ hier zeer groot is (de singuliere waarden dalen exponentieel), verklaart dit het verschil. De ingebouwde \texttt{qr} gebruikt Householder-reflecties, die op $O(\eps)$ orthogonaal zijn ongeacht $\kappa(A)$, en haalt daarom hetzelfde niveau als \texttt{grams1}.
+	
+>>>>>>> Stashed changes
 	\section{Studie van de besproken methodes}
 
 	De drie matrices uit \texttt{data2.mat} zijn vierkant en
@@ -399,7 +414,61 @@ twee opeenvolgende benaderingen op het rooster dicht bij elkaar liggen.
 
 
 
+<<<<<<< Updated upstream
 \subsection{Keuze van de veeltermgraad}
 	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{kkb\_polyfit\_optimal.m}}, label={code:opdracht13}]{src/util/kkb_polyfit_optimal.m}
+=======
+\begin{thebibliography}{9}
+	
+	\bibitem{mathworks_inv}
+	The MathWorks, Inc.,
+	\emph{inv: Matrix inverse}, MATLAB-documentatie,
+	\url{https://www.mathworks.com/help/matlab/ref/inv.html}
+	(geraadpleegd op 7 december 2026).
+	
+	\bibitem{mathworks_mldivide}
+	The MathWorks, Inc.,
+	\emph{mldivide, \textbackslash: Solve systems of linear equations $Ax = B$ for $x$},
+	MATLAB-documentatie,
+	\url{https://www.mathworks.com/help/matlab/ref/double.mldivide.html}
+	(geraadpleegd op 7 december 2026).
+	
+	\bibitem{bjorck1967}
+	{\AA}. Bj{\"o}rck,
+	Solving linear least squares problems by Gram--Schmidt orthogonalization,
+	\emph{BIT Numerical Mathematics}, 7(1):1--21, 1967.
+	\url{https://doi.org/10.1007/BF01934122}
+	
+	\bibitem{giraud2005}
+	L. Giraud, J. Langou, M. Rozlo{\v{z}}n{\'\i}k en J. van den Eshof,
+	Rounding error analysis of the classical Gram--Schmidt orthogonalization process,
+	\emph{Numerische Mathematik}, 101(1):87--100, 2005.
+	\url{https://doi.org/10.1007/s00211-005-0615-4}
+	
+	\bibitem{demmel2010_lecture13}
+	J. Demmel,
+	\emph{Notes for Ma221 Lecture 13}, UC Berkeley, 7 oktober 2010,
+	\url{https://people.eecs.berkeley.edu/~demmel/ma221_Fall10/Lectures/Lecture_13.html}
+	(geraadpleegd op 7 december 2026).
+	
+	\bibitem{demmel2011_lecture19}
+	J. Demmel,
+	\emph{Notes for Ma221 Lecture 19}, UC Berkeley, 10 oktober 2011,
+	\url{https://people.eecs.berkeley.edu/~demmel/ma221_Fall11/Lectures/Lecture_19.html}
+	(geraadpleegd op 7 december 2026).
+	
+	\bibitem{tornberg2012_qr}
+	A.-K. Tornberg,
+	\emph{Linear Algebra, part 3: QR and SVD}, slides, KTH (DN2266), 2012,
+	\url{https://www.csc.kth.se/utbildning/kth/kurser/DN2266/matmod12/LA3_2p.pdf}
+	(geraadpleegd op 7 december 2026).
+	
+\end{thebibliography}
+
+
+
+
+
+>>>>>>> Stashed changes
 
 \end{document}
