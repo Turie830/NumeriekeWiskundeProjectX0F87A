@@ -45,23 +45,28 @@
 	
 	\subsection{Inverteren}
 	
-	Om het stelsel \(Ax=b\) op te lossen, is het beter om 
-	\begin{equation}
-		x = A \label{eq:1}
-	\end{equation}
-	te gebruiken in plaats van 
-	\begin{equation}
-	x = inv(A)*b\label{eq:2}
-	\end{equation}
-	Er is minder rekenwerk nodig bij \ref{eq:1}, aangezien Matlab bij \ref{eq:2} alle kolommen van \(A^{-1}\) en vermenigvuldigt die matrix vervolgens met \(b\). De backslash-operator berekent rechtstreeks de vector \(x\).
-	
-	Bij \ref{eq:1} krijgen we ook een kleiner residu, bij \ref{eq:2} kunnen afrondingsfouten voorkomen bij zowel de berekening van de inverse als de vermenigvuldiging met \(b\). De backslash-operator levert doorgaans een kleiner residu.
-	
-	De functie \ref{code:1} krijgt de coëfficiëntenmatrix \(A\) en
-	het rechterlid \(b\) als invoer. Ze berekent \(A^{-1}\) met \texttt{inv}
-	en geeft de oplossing \(x = A^{-1}b\) terug.
-	
-	
+	Voor een vierkante inverteerbare matrix $A$ kunnen we het stelsel
+	$Ax=b$ oplossen met \verb|x = A\b| of met \verb|x = inv(A)*b|.
+	Met \texttt{inv} berekent MATLAB eerst alle kolommen van $A^{-1}$
+	en vermenigvuldigt het resultaat vervolgens met $b$. Voor één
+	rechterlid is dat extra rekenwerk. Bovendien ontstaan er
+	afrondingsfouten bij zowel het vormen van de inverse als het
+	matrix-vectorproduct. De directe oplossing met \texttt{mldivide}
+	levert doorgaans een kleiner residu \cite{mathworks_inv,mathworks_mldivide}.
+
+	De backslash-operator kiest een methode op basis van de
+	afmetingen, opslagvorm en structuur van $A$. Bij een dichte
+	driehoeksmatrix volstaat voorwaartse of achterwaartse substitutie.
+	Bij een hermitisch positief definiete matrix kan MATLAB een
+	Cholesky-factorisatie gebruiken. Voor een algemene vierkante
+	dichte matrix gebruikt het een LU-factorisatie met pivotering.
+	Voor een rechthoekige matrix berekent de operator een
+	kleinstekwadratenoplossing \cite{mathworks_mldivide}.
+
+	Codefragment~\ref{code:1} implementeert de methode met expliciete
+	inverse. De functie \texttt{solve\_inv} ontvangt $A$ en $b$ en
+	geeft $A^{-1}b$ terug.
+
 	\subsection{LU-ontbinding}
 	
 	De functie \texttt{solve\_lu} in codefragment~\ref{code:2} lost het stelsel \(Ax=b\) op. Eerst past \texttt{gauss1} Gauss-eliminatie toe op de uitgebreide matrix \([A \mid b]\). Als spil kiest de functie het eerste niet-nulelement in de huidige kolom vanaf de huidige rij. Daarna berekent \texttt{asubst} de oplossing \(x\) met achterwaartse substitutie.
@@ -75,6 +80,24 @@
 	
 	De functie \texttt{grams2} in codefragment~\ref{code:5}  gebruikt de klassieke Gram-Schmidt-methode. Voor elke kolom berekent ze de projecties op de eerder gevonden kolommen van \(Q\) telkens met de oorspronkelijke kolom van \(A\). Ze trekt die projecties af van de werkvector \(v\) en normaliseert de overblijvende vector om de volgende kolom van \(Q\) te krijgen.
 	
+	We controleren beide implementaties met een zelfgekozen complexe
+	matrix $A=Q_0R_0$, met
+	\[
+	  Q_0=\frac{1}{\sqrt{2}}\begin{pmatrix}1&i\\i&1\end{pmatrix},
+	  \qquad
+	  R_0=\begin{pmatrix}2&1-i\\0&3\end{pmatrix}.
+	\]
+	De kolommen van $Q_0$ zijn orthonormaal en $R_0$ is
+	bovendriehoekig met positieve diagonaal. De ingebouwde
+	\texttt{qr} is dus niet nodig om de verwachte factoren te bepalen.
+	Codefragment~\ref{code:opdracht4} controleert de structuur van $R$,
+	de relatieve reconstructiefout $\|A-QR\|_F/\|A\|_F$, de
+	orthogonaliteitsfout $\|Q^*Q-I\|_F$ en de afwijkingen van $Q_0$ en $R_0$.
+	In MATLAB R2026b was de reconstructiefout voor beide varianten nul
+	en bedroeg de orthogonaliteitsfout $3{,}23\cdot10^{-16}$.
+	Alle gemeten fouten lagen onder de gekozen tolerantie van
+	$100$ keer de machine-epsilon.
+
 	De functies \texttt{solve\_grams1}, \texttt{solve\_grams2} en \texttt{solve\_qr} lossen het stelsel \(Ax=b\) op via een	QR-ontbinding \(A=QR\). Door \(QRx=b\) links te vermenigvuldigen met \(Q^*\) en \(Q^*Q=I\) te gebruiken, krijgen we
 	\[
 	Rx=Q^*b.
@@ -407,10 +430,16 @@ twee opeenvolgende benaderingen op het rooster dicht bij elkaar liggen.
 	
 	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{solve\_lu\_pivot.m}}, label={code:3}]{src/util/solve_lu_pivot.m}
 	
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{gauss1.m}}]{src/util/gauss1.m}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{gauss2.m}}]{src/util/gauss2.m}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{asubst.m}}]{src/util/asubst.m}
+
 	\subsection{Oplossen door QR-ontbinding}
 	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{grams1.m}}, label={code:4}]{src/util/grams1.m}
 
 	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{grams2.m}}, label={code:5}]{src/util/grams2.m}
+
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{controle\_grams.m}}, label={code:opdracht4}]{src/controle_grams.m}
 
 	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{solve\_grams1.m}}, label={code:opdracht5.1}]{src/util/solve_grams1.m}
 	
@@ -431,7 +460,7 @@ twee opeenvolgende benaderingen op het rooster dicht bij elkaar liggen.
 		\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{kkb\_normaalvgl.m}}, label={code:opdracht8}]{src/util/kkb_normaalvgl.m}
 		
 	\subsection{Oplossen door QR-factorisatie}
-		\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{kkb\_normaalvgl.m}}, label={code:opdracht9}]{src/util/kkb_qr.m}
+		\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{kkb\_qr.m}}, label={code:opdracht9}]{src/util/kkb_qr.m}
 	
 	\subsection{Invloed van de veeltermgraad}
 	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{opdracht10.m}}, label={code:opdracht10}]{src/opdracht10.m}
