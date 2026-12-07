@@ -183,6 +183,44 @@ pivot opleveren. Daardoor kan \texttt{chol} falen, zelfs als \(A\) in
 exacte rekenkunde volle kolomrang heeft. Een QR-factorisatie werkt
 rechtstreeks met \(A\) en vermijdt dit kwadrateren van het conditiegetal.
 
+\clearpage
+\subsubsection{Vergelijking van opeenvolgende veeltermbenaderingen}
+
+Voor de 50 meetpunten uit \texttt{data4.mat} berekenen we met
+\texttt{polyfit} en \texttt{kkb\_qr} de veeltermen van graad 1 tot en
+met 49. We evalueren elke veelterm op hetzelfde rooster van 1000
+equidistante punten op \([0,1]\). Voor beide methoden berekenen we dan
+\(\varepsilon_i=\|F^i-F^{i+1}\|_2\) voor \(i=1,\ldots,48\).
+Bij \texttt{polyfit} centreren en schalen we de \(x\)-waarden en
+gebruiken we dezelfde schaling bij de evaluatie. De functie
+\texttt{kkb\_qr} werkt met de oorspronkelijke \(x\)-waarden.
+De berekening staat in codefragment~\ref{code:opdracht12}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\linewidth]{src/opdracht12.png}
+    \caption{Verschil tussen benaderingen van graad \(i\) en \(i+1\)
+    voor beide methoden, met een logaritmische verticale as.}
+    \label{fig:opdracht12}
+\end{figure}
+
+In figuur~\ref{fig:opdracht12} vallen de curven tot ongeveer graad
+\(i=16\) vrijwel samen. De verschillen tussen opeenvolgende
+benaderingen dalen van enkele eenheden tot ongeveer \(10^{-13}\).
+Rond \(i=17\) bereiken beide curven waarden van de orde \(10^{-14}\).
+Vanaf daar lopen ze uiteen en bij hogere graden nemen de verschillen
+voor beide methoden weer toe. De toename begint bij \texttt{kkb\_qr}
+doorgaans eerder. Op de hoogste graden waarschuwt MATLAB ook voor een
+slechte conditionering bij \texttt{polyfit}.
+
+De waarden rond \(10^{-14}\) liggen dicht bij de nauwkeurigheid die we
+op dit rooster met dubbele precisie kunnen bereiken. Bij hoge graden
+maken de slecht geconditioneerde Vandermondematrices en de evaluatie
+van de veeltermen de berekening gevoelig voor afronding. Centreren en
+schalen beïnvloedt die gevoeligheid en speelt dus mee in het verschil
+tussen de twee curven. Een kleine \(\varepsilon_i\) geeft aan dat de
+twee opeenvolgende benaderingen op het rooster dicht bij elkaar liggen.
+
 	\section{Besluit}
 	
 	
@@ -227,5 +265,8 @@ rechtstreeks met \(A\) en vermijdt dit kwadrateren van het conditiegetal.
 	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{opdracht10.m}}, label={code:opdracht10}]{src/opdracht10.m}
 	
 	
+
+	\subsection{Vergelijking van opeenvolgende veeltermbenaderingen}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{drv\_optimal.m}}, label={code:opdracht12}]{src/drv_optimal.m}
 
 \end{document}

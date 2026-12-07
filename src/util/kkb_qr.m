@@ -1,4 +1,4 @@
-function x = kkb_qr(x,y, n)
+function p = kkb_qr(x,y, n)
 % Oplossen van stelsel met qr
 % x is xpunten
 % y is y punten
