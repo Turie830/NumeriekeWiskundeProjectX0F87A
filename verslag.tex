@@ -6,7 +6,11 @@
 \usepackage{amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{listings}
+	\usepackage{listings}
+	\usepackage{xurl}
+\newcommand{\bron}[2]{\hyperlink{bron:#1}{#2}}
+\newcommand{\referentie}[1]{\par\hangindent=1.27cm\noindent\hypertarget{bron:#1}{}}
+\hypersetup{hidelinks}
 \newcommand{\eps}{\varepsilon_{\text{mach}}}
 \setlength{\headheight}{47pt}
 
@@ -28,18 +32,35 @@
 	
 	\section{Inleiding}
 	
-	In dit practicum vergelijken we verschillende methoden om lineaire
-	stelsels op te lossen. Gegeven een matrix \(A \in \mathbb{C}^{n\times n}\)
-	en een vector \(b \in \mathbb{C}^{n\times 1}\), zoeken we een vector
-	\(x \in \mathbb{C}^{n\times 1}\) waarvoor \(Ax=b\). We bekijken het oplossen
-	via de inverse van \(A\) en via LU-factorisatie. De nadruk ligt op
-	QR-factorisatie als alternatief voor LU-factorisatie.
-	
-	Als toepassing gebruiken we QR-factorisatie om met de
-	kleinstekwadratenmethode een veelterm aan gegeven datapunten aan te
-	passen. We vergelijken veeltermen van verschillende graden om een
-	model te kiezen dat het onderliggende verband goed benadert en
-	zo eenvoudig mogelijk blijft.
+	Hoe nauwkeurig en hoe snel kunnen we een lineair stelsel \(Ax=b\)
+	oplossen? Voor een inverteerbare matrix \(A\in\mathbb{C}^{n\times n}\)
+	en een gegeven vector \(b\in\mathbb{C}^n\) vergelijken we drie manieren
+	om \(x\) te berekenen. We vormen de inverse van \(A\), gebruiken een
+	LU-ontbinding of berekenen een QR-ontbinding.
+
+	Bij een LU-ontbinding gebruiken we Gauss-eliminatie om de elementen
+	onder de diagonaal nul te maken. In elke stap delen we door een
+	spilelement. Als dat klein is ten opzichte van de elementen eronder,
+	kunnen grote vermenigvuldigingsfactoren de afrondingsfouten versterken.
+	Bij partiële pivotering zoeken we daarom vanaf de huidige rij het
+	element met de grootste absolute waarde in de huidige kolom. Zo nodig
+	verwisselen we twee rijen om dat element op de diagonaal te plaatsen.
+
+	Bij een QR-ontbinding schrijven we \(A=QR\), waarbij de kolommen van
+	\(Q\) orthonormaal zijn en \(R\) bovendriehoekig is. Met Gram-Schmidt
+	bouwen we \(Q\) kolom per kolom op. We trekken van elke kolom van \(A\)
+	de projecties op de al gevonden basisvectoren af en delen de resterende
+	vector door zijn norm. We onderzoeken hoe de volgorde van die
+	berekeningen de nauwkeurigheid beïnvloedt.
+
+	Een praktische toepassing is de kalibratie van een temperatuursensor.
+	Bij verschillende gekende temperaturen meten we de uitgangsspanning.
+	We zoeken een veelterm die uit de spanning de temperatuur schat.
+	Door meetruis liggen de meetpunten doorgaans niet precies op één
+	veelterm van lage graad. Met de kleinstekwadratenmethode kiezen we
+	de coëfficiënten die de som van de gekwadrateerde afwijkingen zo klein
+	mogelijk maken. Op de gegeven datasets onderzoeken we hoe de graad
+	van de veelterm de benadering tussen de meetpunten beïnvloedt.
 	
 	\section{Numerieke technieken om een stelsel op te lossen}
 	
@@ -47,12 +68,13 @@
 	
 	Voor een vierkante inverteerbare matrix $A$ kunnen we het stelsel
 	$Ax=b$ oplossen met \verb|x = A\b| of met \verb|x = inv(A)*b|.
-	Met \texttt{inv} berekent MATLAB eerst alle kolommen van $A^{-1}$
-	en vermenigvuldigt het resultaat vervolgens met $b$. Voor één
-	rechterlid is dat extra rekenwerk. Bovendien ontstaan er
-	afrondingsfouten bij zowel het vormen van de inverse als het
-	matrix-vectorproduct. De directe oplossing met \texttt{mldivide}
-	levert doorgaans een kleiner residu \cite{mathworks_inv,mathworks_mldivide}.
+	Met \verb|A\b| lost MATLAB het stelsel rechtstreeks op. Bij
+	\verb|inv(A)*b| berekent MATLAB eerst alle kolommen van \(A^{-1}\)
+	en vermenigvuldigt die matrix vervolgens met \(b\). Voor één
+	rechterlid is dat extra rekenwerk. Bovendien kunnen zowel bij de
+	berekening van de inverse als bij het matrix-vectorproduct
+	afrondingsfouten ontstaan. De rechtstreekse methode levert doorgaans
+	een kleiner residu \(\|b-Ax\|_2\) (\bron{inv}{The MathWorks, Inc., z.d.-a}, \bron{mldivide}{z.d.-b}).
 
 	De backslash-operator kiest een methode op basis van de
 	afmetingen, opslagvorm en structuur van $A$. Bij een dichte
@@ -61,11 +83,11 @@
 	Cholesky-factorisatie gebruiken. Voor een algemene vierkante
 	dichte matrix gebruikt het een LU-factorisatie met pivotering.
 	Voor een rechthoekige matrix berekent de operator een
-	kleinstekwadratenoplossing \cite{mathworks_mldivide}.
+	kleinstekwadratenoplossing (\bron{mldivide}{The MathWorks, Inc., z.d.-b}).
 
 	Codefragment~\ref{code:1} implementeert de methode met expliciete
 	inverse. De functie \texttt{solve\_inv} ontvangt $A$ en $b$ en
-	geeft $A^{-1}b$ terug.
+	geeft \(x=A^{-1}b\) terug als oplossing van het stelsel \(Ax=b\).
 
 	\subsection{LU-ontbinding}
 	
@@ -76,7 +98,14 @@
 	
 	\subsection{QR-ontbinding}
 	
-	De functie \texttt{grams1} in codefragment~\ref{code:4} gebruikt de gemodificeerde Gram-Schmidt-methode om \(A\) te ontbinden als \(A=QR\). Ze normaliseert telkens de huidige kolom van \(V\) om een kolom van \(Q\) te vormen. Daarna trekt ze de projectie op die kolom van \(Q\) meteen af van alle volgende kolommen van \(V\).  De projectiecoëfficiënten en de normen komen in de bovendriehoeksmatrix \(R\).
+	De functie \texttt{grams1} in codefragment~\ref{code:4} gebruikt de
+	gemodificeerde Gram-Schmidt-methode. Ze maakt eerst een werkkopie
+	\(V=A\). In stap \(i\) bevat kolom \(v_i\) van \(V\) wat er van de
+	oorspronkelijke kolom overblijft na de vorige projecties. De functie
+	berekent \(r_{ii}=\|v_i\|_2\) en \(q_i=v_i/r_{ii}\). Voor elke
+	volgende kolom \(j>i\) berekent ze \(r_{ij}=q_i^*v_j\) en vervangt
+	ze \(v_j\) meteen door \(v_j-r_{ij}q_i\). Hierbij staat \(q_i^*\)
+	voor de complex geconjugeerde getransponeerde van \(q_i\).
 	
 	De functie \texttt{grams2} in codefragment~\ref{code:5}  gebruikt de klassieke Gram-Schmidt-methode. Voor elke kolom berekent ze de projecties op de eerder gevonden kolommen van \(Q\) telkens met de oorspronkelijke kolom van \(A\). Ze trekt die projecties af van de werkvector \(v\) en normaliseert de overblijvende vector om de volgende kolom van \(Q\) te krijgen.
 	
@@ -110,7 +139,7 @@
 	Figuur~\ref{fig:grafiek} toont $|r_{jj}|$ voor de matrix $A$ uit
 	\texttt{data1.mat}. We nemen de absolute waarde omdat het teken van de
 	diagonaalelementen afhangt van de tekenkeuze in de QR-factorisatie.
-	De stippellijn is de opgegeven referentie $2^{-j}$ \cite{practicum}. De code staat in
+	De stippellijn is de opgegeven referentie $2^{-j}$ (\bron{practicum}{KU Leuven Kulak, 2026}). De code staat in
 	codefragment~\ref{code:opdracht6}.
 
 	\begin{figure}[htbp]
@@ -146,7 +175,7 @@
 	Voor klassiek en gemodificeerd Gram-Schmidt schaalt de bovengrens
 	voor het verlies aan orthogonaliteit, onder de bijbehorende
 	voorwaarden, respectievelijk als $O(\eps\,\kappa(A)^2)$ en
-	$O(\eps\,\kappa(A))$ \cite{bjorck1967,giraud2005}.
+	$O(\eps\,\kappa(A))$ (\bron{bjorck}{Björck, 1967}; \bron{giraud}{Giraud et al., 2005}).
 
 	\section{Studie van de besproken methodes}
 
@@ -192,9 +221,12 @@
 		\label{tab:opdracht7}
 	\end{table}
 
-	Optimale pivotering verkleint de oplossingsfout voor alle drie de
-	stelsels. Bij $A_1$ en $A_3$ daalt die van ongeveer $10^{-4}$ tot
-	respectievelijk $10^{-12}$ en $10^{-13}$.
+	Tabel~\ref{tab:opdracht7} toont voor alle drie de stelsels een
+	kleinere relatieve oplossingsfout bij \texttt{solve\_lu\_pivot}
+	dan bij \texttt{solve\_lu}. Bij \(A_1\) daalt de fout van
+	\(1{,}71\cdot10^{-4}\) naar \(1{,}70\cdot10^{-12}\), bij \(A_2\)
+	van \(1{,}05\cdot10^{-10}\) naar \(7{,}47\cdot10^{-14}\) en bij
+	\(A_3\) van \(4{,}53\cdot10^{-4}\) naar \(8{,}09\cdot10^{-14}\).
 	\texttt{solve\_qr}, \texttt{solve\_inv} en
 	\texttt{solve\_lu\_pivot} geven telkens fouten van dezelfde
 	grootteorde. De twee eigen Gram-Schmidt-methodes geven grotere
@@ -212,7 +244,11 @@
 	
 	De functie \texttt{kkb\_normaalvgl} in codefragment~\ref{code:opdracht8} berekent een kleinstekwadratenbenadering van de meetpunten \((x_i,y_i)\) met een veelterm van graad \(n\).
 	Ze bouwt de Vandermondematrix \(A\) op, met in rij \(i\) de waarden \(1,x_i,\ldots,x_i^n\). De meetwaarden \(y_i\) vormen de vector \(b\).
-	
+
+	Met \(A^*=\overline{A}^{\,T}\) bedoelen we de hermitisch toegevoegde
+	van \(A\). We transponeren de matrix en nemen van elk element het
+	complex geconjugeerde. Voor de reële meetgegevens hier geldt dus
+	\(A^*=A^T\). De normaalvergelijkingen zijn \(A^*Ac=A^*b\).
 	De functie berekent \(G=A^*A\) en het rechterlid \(A^*b\). Met \texttt{chol} vindt ze een bovendriehoeksmatrix \(R\) waarvoor \(G=R^*R\). Ze lost eerst \(R^*z=A^*b\) op met voorwaartse substitutie en daarna \(Rc=z\) met achterwaartse substitutie via \texttt{asubst}.
 	De coëfficiënten in \(c\) staan van laagste naar hoogste macht. Om dezelfde volgorde als \texttt{polyfit} te krijgen, draait \texttt{flipud} de volgorde om en zet \verb|.'| de kolomvector om in een rijvector.
 	
@@ -221,11 +257,11 @@
 
 	\subsection{QR-factorisatie}
 	
-	De functie \texttt{kkb\_qr} berekent een kleinstekwadratenbenadering van de meetpunten \((x_i,y_i)\) met een veelterm van graad \(n\). Ze bouwt een Vandermondematrix \(A\) op waarvan rij \(i\) de waarden \(x_i^n,x_i^{n-1},\ldots,x_i,1\) bevat. De meetwaarden \(y_i\) vormen de kolomvector \(b\).
+	De functie \texttt{kkb\_qr} in codefragment~\ref{code:opdracht9} berekent een kleinstekwadratenbenadering van de meetpunten \((x_i,y_i)\) met een veelterm van graad \(n\). Ze bouwt een Vandermondematrix \(A\) op waarvan rij \(i\) de waarden \(x_i^n,x_i^{n-1},\ldots,x_i,1\) bevat. De meetwaarden \(y_i\) vormen de kolomvector \(b\).
 	
 	Met \verb|qr(A,'econ')| berekent de functie de compacte QR-factorisatie \(A=QR\). De kolommen van \(Q\) zijn orthonormaal en \(R\) is bovendriehoekig. Als \(A\) volle kolomrang heeft, volgt de kleinstekwadratenoplossing uit het stelsel \(Rc=Q^*b\). De functie berekent eerst \(Q^*b\) en lost daarna het stelsel op met de backslash-operator. De coëfficiënten in \(c\) staan door de volgorde van de kolommen van \(A\) al van hoogste naar laagste macht, zoals bij \texttt{polyfit}. Met \verb|c.'| zet de functie ze om in een rijvector.
 	
-	Voor \(m\) meetpunten en \(k=n+1\) coëfficiënten kost de QR-factorisatie \(O(mk^2)\) bewerkingen. De berekening van \(Q^*b\) kost \(O(mk)\) en de achterwaartse substitutie \(O(k^2)\). De totale grootteorde is dus \(O(mk^2)\), net als bij de normaalvergelijkingen. De QR-methode werkt rechtstreeks met \(A\) en vermijdt de kwadratering van het conditiegetal die optreedt bij het vormen van \(A^*A\).
+	Voor \(m\) meetpunten en \(k=n+1\) coëfficiënten kost de QR-factorisatie \(O(mk^2)\) bewerkingen. De berekening van \(Q^*b\) kost \(O(mk)\) en de achterwaartse substitutie \(O(k^2)\). De totale grootteorde is dus \(O(mk^2)\), net als bij de normaalvergelijkingen. De QR-methode werkt rechtstreeks met \(A\). In paragraaf~\ref{sec:conditionering} leiden we af waarom het vormen van \(A^*A\) bij volle kolomrang het conditiegetal in de 2-norm kwadrateert.
 	
 	
 	
@@ -238,11 +274,12 @@
 	
 	\begin{figure}[htbp]
 		\centering
-		\includegraphics[width=\linewidth]{src/opdracht10.png}
+		\includegraphics[width=0.87\linewidth]{src/opdracht10.png}
 		\caption{Kleinstekwadratenbenaderingen van de meetpunten met veeltermen van graad 1 en 10. De verticale schaal verschilt per plot.}
 		\label{fig:opdracht10}
 	\end{figure}
 	
+	\clearpage
 	De rechte van graad 1 daalt licht en blijft over het hele interval tussen ongeveer \(0{,}27\) en \(0{,}45\). Ze mist daardoor zowel het plateau op hoogte 1 tussen \(x=0{,}3\) en \(x=0{,}6\) als de meetwaarden op hoogte 0 aan weerszijden. De graad is te laag om beide overgangen te modelleren.
 	
 	De veelterm van graad 10 gaat door alle elf meetpunten. Tussen de meetpunten slingert de curve sterk, vooral aan de randen. Zo zijn de meetwaarden bij \(x=0{,}9\) en \(x=1\) beide 0, terwijl de veelterm rond \(x=0{,}969\) daalt tot ongeveer \(-2{,}53\). De figuur toont dat een vrijwel nulresidu op de meetpunten kan samengaan met sterke schommelingen tussen die punten.
@@ -250,8 +287,8 @@
 	
 	
 	
-\clearpage
 \subsubsection{Conditionering van de normaalvergelijkingen}
+\label{sec:conditionering}
 
 De functie \texttt{kkb\_normaalvgl} past Cholesky-factorisatie toe op
 \(G=A^*A\). In exacte rekenkunde geldt voor elke vector \(z\)
@@ -361,63 +398,75 @@ twee opeenvolgende benaderingen op het rooster dicht bij elkaar liggen.
 
 	\section{Besluit}
 
-	Voor de drie gegeven stelsels beperken optimale pivotering en
-	de ingebouwde QR-factorisatie de oplossingsfout. Bij de vergelijking
-	van de diagonalen op \texttt{data1.mat} komt gemodificeerd
-	Gram-Schmidt het best overeen met de ingebouwde \texttt{qr}.
-	Bij veeltermbenadering vermijden we met QR de kwadratering van
-	het conditiegetal die optreedt bij de normaalvergelijkingen.
-	Met het gekozen stopcriterium geeft graad $15$ op
-	\texttt{data4.mat} al vrijwel dezelfde functiewaarden als graad $16$.
+	Voor één rechterlid bespaart een rechtstreekse oplossing van \(Ax=b\)
+	het werk om de volledige inverse te berekenen. Bij de QR-ontbinding
+	bleek vooral de volgorde van de projecties belangrijk. Op onze kleine
+	complexe testmatrix reconstrueerden beide Gram-Schmidt-varianten
+	\(A\) zonder meetbare fout. Op \texttt{data1.mat} weken de absolute
+	diagonaalelementen van \(R\) bij klassiek Gram-Schmidt al rond
+	\(j=27\) duidelijk af van die van MATLAB. Bij gemodificeerd
+	Gram-Schmidt volgden ze de daling van de ingebouwde \texttt{qr}
+	tot ongeveer \(j=50\).
 
-	\begin{thebibliography}{9}
-		\bibitem{practicum} KU Leuven Kulak.
-		\emph{Numerieke Wiskunde. Practicum: numerieke lineaire algebra}.
-		Academiejaar 2026--2027.
+	Bij de drie stelsels uit \texttt{data2.mat} gaf de keuze van de spil
+	het grootste verschil in nauwkeurigheid. Door het element met de grootste absolute
+	waarde in het resterende deel van de kolom te kiezen in plaats van het eerste niet-nulelement,
+	daalde de relatieve fout bij \(A_1\) en \(A_3\) met respectievelijk
+	ongeveer acht en tien grootteordes. De oplossing met de ingebouwde
+	\texttt{qr} was bij alle drie de stelsels ongeveer even nauwkeurig
+	als LU met partiële pivotering. In onze tijdmetingen was
+	\texttt{solve\_inv} telkens het snelst, gevolgd door \texttt{solve\_qr}.
+	De eigen LU- en Gram-Schmidt-functies voeren de berekeningen uit in
+	MATLAB-lussen, waardoor ook de implementatie de tijden beïnvloedt.
 
-		\bibitem{mathworks_inv}
-		The MathWorks, Inc.,
-		\emph{inv: Matrix inverse}, MATLAB-documentatie,
-		\url{https://www.mathworks.com/help/matlab/ref/inv.html}
-		(geraadpleegd op 7 december 2026).
+	Voor de veeltermbenadering hebben de normaalvergelijkingen en de
+	QR-factorisatie dezelfde rekencomplexiteit \(O(mk^2)\) voor \(m\)
+	meetpunten en \(k\) coëfficiënten. Bij een slecht geconditioneerde
+	Vandermondematrix verkiezen we QR. Zo vermijden we dat het
+	conditiegetal wordt gekwadrateerd en de Cholesky-factorisatie door
+	afrondingsfouten kan mislukken.
 
-		\bibitem{mathworks_mldivide}
-		The MathWorks, Inc.,
-		\emph{mldivide, \textbackslash: Solve systems of linear equations $Ax = B$ for $x$},
-		MATLAB-documentatie,
-		\url{https://www.mathworks.com/help/matlab/ref/double.mldivide.html}
-		(geraadpleegd op 7 december 2026).
+	Ook de graad bepaalt hoe bruikbaar de benadering is. Op
+	\texttt{data3.mat} miste de rechte het plateau, terwijl de veelterm
+	van graad 10 door alle meetpunten ging maar tussen de laatste twee
+	punten tot ongeveer \(-2{,}53\) daalde. Op \texttt{data4.mat} kozen
+	we daarom de graad op basis van de verandering op een rooster van
+	1000 punten. Bij graad 15 was het relatieve verschil met de volgende
+	graad voor het eerst kleiner dan of gelijk aan \(10^{-13}\). Voor dat rooster en die
+	tolerantie volstond dus graad 15.
 
-		\bibitem{bjorck1967}
-		{\AA}. Bj{\"o}rck,
-		Solving linear least squares problems by Gram--Schmidt orthogonalization,
-		\emph{BIT Numerical Mathematics}, 7(1):1--21, 1967.
-		\url{https://doi.org/10.1007/BF01934122}
+	\section*{Gebruik van GenAI}
 
-		\bibitem{giraud2005}
-		L. Giraud, J. Langou, M. Rozlo{\v{z}}n{\'\i}k en J. van den Eshof,
-		Rounding error analysis of the classical Gram--Schmidt orthogonalization process,
-		\emph{Numerische Mathematik}, 101(1):87--100, 2005.
-		\url{https://doi.org/10.1007/s00211-005-0615-4}
+	We gebruikten generatieve AI om zinnen in dit verslag vlotter te
+	formuleren. Daarnaast stelden we vragen over de implementatie van
+	bepaalde numerieke methoden in MATLAB.
 
-		\bibitem{demmel2010_lecture13}
-		J. Demmel,
-		\emph{Notes for Ma221 Lecture 13}, UC Berkeley, 7 oktober 2010,
-		\url{https://people.eecs.berkeley.edu/~demmel/ma221_Fall10/Lectures/Lecture_13.html}
-		(geraadpleegd op 7 december 2026).
+	\section*{Referenties}
+	\begingroup
+	\raggedright
+	\referentie{bjorck}Björck, Å. (1967). Solving linear least squares problems by Gram--Schmidt orthogonalization.
+	\emph{BIT Numerical Mathematics, 7}(1), 1--21.
+	\url{https://doi.org/10.1007/BF01934122}
 
-		\bibitem{demmel2011_lecture19}
-		J. Demmel,
-		\emph{Notes for Ma221 Lecture 19}, UC Berkeley, 10 oktober 2011,
-		\url{https://people.eecs.berkeley.edu/~demmel/ma221_Fall11/Lectures/Lecture_19.html}
-		(geraadpleegd op 7 december 2026).
+	\referentie{giraud}Giraud, L., Langou, J., Rozložník, M., \& van den Eshof, J. (2005).
+	Rounding error analysis of the classical Gram--Schmidt orthogonalization process.
+	\emph{Numerische Mathematik, 101}(1), 87--100.
+	\url{https://doi.org/10.1007/s00211-005-0615-4}
 
-		\bibitem{tornberg2012_qr}
-		A.-K. Tornberg,
-		\emph{Linear Algebra, part 3: QR and SVD}, slides, KTH (DN2266), 2012,
-		\url{https://www.csc.kth.se/utbildning/kth/kurser/DN2266/matmod12/LA3_2p.pdf}
-		(geraadpleegd op 7 december 2026).
-	\end{thebibliography}
+	\referentie{practicum}KU Leuven Kulak. (2026).
+	\emph{Numerieke wiskunde. Practicum: Numerieke lineaire algebra}
+	[Practicumopgave, academiejaar 2026--2027].
+
+	\referentie{inv}The MathWorks, Inc. (z.d.-a). \emph{inv: Matrix inverse}.
+	Geraadpleegd op 7 december 2026, van
+	\url{https://www.mathworks.com/help/matlab/ref/inv.html}
+
+	\referentie{mldivide}The MathWorks, Inc. (z.d.-b).
+	\emph{mldivide, \textbackslash: Solve systems of linear equations \(Ax=B\) for \(x\)}.
+	Geraadpleegd op 7 december 2026, van
+	\url{https://www.mathworks.com/help/matlab/ref/double.mldivide.html}
+	\par\endgroup
+	\clearpage
 
 	\appendix
 	\section{MATLAB-code}
