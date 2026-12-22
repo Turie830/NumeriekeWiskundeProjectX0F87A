@@ -1,0 +1,586 @@
+\documentclass{kulakarticle}
+
+\usepackage{hyperref}
+\usepackage[dutch]{babel}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+	\usepackage{listings}
+	\usepackage{xurl}
+\newcommand{\bron}[2]{\hyperlink{bron:#1}{#2}}
+\newcommand{\referentie}[1]{\par\hangindent=1.27cm\noindent\hypertarget{bron:#1}{}}
+\hypersetup{hidelinks}
+\newcommand{\eps}{\varepsilon_{\text{mach}}}
+\setlength{\headheight}{47pt}
+
+\title{Practicum Numerieke Wiskunde}
+\author{Arthur Pintelon, Obe Willaert, Joran Naessens}
+\date{Academiejaar 2026-2027}
+\address{
+	\textbf{Groep Wetenschap \& Technologie Kulak} \\
+	Informatica \\
+	Numerieke Wiskunde}
+
+
+\begin{document}
+	\maketitle
+	
+	\tableofcontents
+	
+	\clearpage
+	
+	\section{Inleiding}
+	
+	Hoe nauwkeurig en hoe snel kunnen we een lineair stelsel \(Ax=b\)
+	oplossen? Voor een inverteerbare matrix \(A\in\mathbb{C}^{n\times n}\)
+	en een gegeven vector \(b\in\mathbb{C}^n\) vergelijken we drie manieren
+	om \(x\) te berekenen. We vormen de inverse van \(A\), gebruiken een
+	LU-ontbinding of berekenen een QR-ontbinding.
+
+	Bij een LU-ontbinding gebruiken we Gauss-eliminatie om de elementen
+	onder de diagonaal nul te maken. In elke stap delen we door een
+	spilelement. Als dat klein is ten opzichte van de elementen eronder,
+	kunnen grote vermenigvuldigingsfactoren de afrondingsfouten versterken.
+	Bij partiële pivotering zoeken we daarom vanaf de huidige rij het
+	element met de grootste absolute waarde in de huidige kolom. Zo nodig
+	verwisselen we twee rijen om dat element op de diagonaal te plaatsen.
+
+	Bij een QR-ontbinding schrijven we \(A=QR\), waarbij de kolommen van
+	\(Q\) orthonormaal zijn en \(R\) bovendriehoekig is. Met Gram-Schmidt
+	bouwen we \(Q\) kolom per kolom op. We trekken van elke kolom van \(A\)
+	de projecties op de al gevonden basisvectoren af en delen de resterende
+	vector door zijn norm. We onderzoeken hoe de volgorde van die
+	berekeningen de nauwkeurigheid beïnvloedt.
+
+	Een praktische toepassing is de kalibratie van een temperatuursensor.
+	Bij verschillende gekende temperaturen meten we de uitgangsspanning.
+	We zoeken een veelterm die uit de spanning de temperatuur schat.
+	Door meetruis liggen de meetpunten doorgaans niet precies op één
+	veelterm van lage graad. Met de kleinstekwadratenmethode kiezen we
+	de coëfficiënten die de som van de gekwadrateerde afwijkingen zo klein
+	mogelijk maken. Op de gegeven datasets onderzoeken we hoe de graad
+	van de veelterm de benadering tussen de meetpunten beïnvloedt.
+	
+	\section{Numerieke technieken om een stelsel op te lossen}
+	
+	\subsection{Inverteren}
+	
+	Voor een vierkante inverteerbare matrix $A$ kunnen we het stelsel
+	$Ax=b$ oplossen met \verb|x = A\b| of met \verb|x = inv(A)*b|.
+	Met \verb|A\b| lost MATLAB het stelsel rechtstreeks op. Bij
+	\verb|inv(A)*b| berekent MATLAB eerst alle kolommen van \(A^{-1}\)
+	en vermenigvuldigt die matrix vervolgens met \(b\). Voor één
+	rechterlid is dat extra rekenwerk. Bovendien kunnen zowel bij de
+	berekening van de inverse als bij het matrix-vectorproduct
+	afrondingsfouten ontstaan. De rechtstreekse methode levert doorgaans
+	een kleiner residu \(\|b-Ax\|_2\) (\bron{inv}{The MathWorks, Inc., z.d.-a}, \bron{mldivide}{z.d.-b}).
+
+	De backslash-operator kiest een methode op basis van de
+	afmetingen, opslagvorm en structuur van $A$. Bij een dichte
+	driehoeksmatrix volstaat voorwaartse of achterwaartse substitutie.
+	Bij een hermitisch positief definiete matrix kan MATLAB een
+	Cholesky-factorisatie gebruiken. Voor een algemene vierkante
+	dichte matrix gebruikt het een LU-factorisatie met pivotering.
+	Voor een rechthoekige matrix berekent de operator een
+	kleinstekwadratenoplossing (\bron{mldivide}{The MathWorks, Inc., z.d.-b}).
+
+	Codefragment~\ref{code:1} implementeert de methode met expliciete
+	inverse. De functie \texttt{solve\_inv} ontvangt $A$ en $b$ en
+	geeft \(x=A^{-1}b\) terug als oplossing van het stelsel \(Ax=b\).
+
+	\subsection{LU-ontbinding}
+	
+	De functies \texttt{gauss1}, \texttt{gauss2} en \texttt{asubst}
+	(codefragmenten~\ref{code:gauss1} tot en met \ref{code:asubst}) zijn
+	aangereikt in de oefenzittingen (\bron{oefenzittingen}{KU Leuven Kulak, z.d.}).
+
+	De functie \texttt{solve\_lu} in codefragment~\ref{code:2} lost het stelsel \(Ax=b\) op. Eerst past \texttt{gauss1} Gauss-eliminatie toe op de uitgebreide matrix \([A \mid b]\). Als spil kiest de functie het eerste niet-nulelement in de huidige kolom vanaf de huidige rij. Daarna berekent \texttt{asubst} de oplossing \(x\) met achterwaartse substitutie.
+	
+	De functie \texttt{solve\_lu\_pivot} in codefragment~\ref{code:3} gebruikt \texttt{gauss2} voor de eliminatie. Deze functie kiest in hetzelfde deel van de kolom het element met de grootste absolute waarde als spil. Die keuze beperkt doorgaans de afrondingsfouten. Daarna berekent \texttt{asubst} opnieuw de oplossing \(x\) met achterwaartse substitutie.
+	
+	
+	\subsection{QR-ontbinding}
+	
+	De functie \texttt{grams1} in codefragment~\ref{code:4} gebruikt de
+	gemodificeerde Gram-Schmidt-methode. Ze maakt eerst een werkkopie
+	\(V=A\). In stap \(i\) bevat kolom \(v_i\) van \(V\) wat er van de
+	oorspronkelijke kolom overblijft na de vorige projecties. De functie
+	berekent \(r_{ii}=\|v_i\|_2\) en \(q_i=v_i/r_{ii}\). Voor elke
+	volgende kolom \(j>i\) berekent ze \(r_{ij}=q_i^*v_j\) en vervangt
+	ze \(v_j\) meteen door \(v_j-r_{ij}q_i\). Hierbij staat \(q_i^*\)
+	voor de complex geconjugeerde getransponeerde van \(q_i\).
+	
+	De functie \texttt{grams2} in codefragment~\ref{code:5}  gebruikt de klassieke Gram-Schmidt-methode. Voor elke kolom berekent ze de projecties op de eerder gevonden kolommen van \(Q\) telkens met de oorspronkelijke kolom van \(A\). Ze trekt die projecties af van de werkvector \(v\) en normaliseert de overblijvende vector om de volgende kolom van \(Q\) te krijgen.
+	
+	We controleren beide implementaties met een zelfgekozen complexe
+	matrix $A=Q_0R_0$, met
+	\[
+	  Q_0=\frac{1}{\sqrt{2}}\begin{pmatrix}1&i\\i&1\end{pmatrix},
+	  \qquad
+	  R_0=\begin{pmatrix}2&1-i\\0&3\end{pmatrix}.
+	\]
+	De kolommen van $Q_0$ zijn orthonormaal en $R_0$ is
+	bovendriehoekig met positieve diagonaal. De ingebouwde
+	\texttt{qr} is dus niet nodig om de verwachte factoren te bepalen.
+	Codefragment~\ref{code:opdracht4} controleert de structuur van $R$,
+	de relatieve reconstructiefout $\|A-QR\|_F/\|A\|_F$, de
+	orthogonaliteitsfout $\|Q^*Q-I\|_F$ en de afwijkingen van $Q_0$ en $R_0$.
+	In MATLAB was de reconstructiefout voor beide varianten nul
+	en bedroeg de orthogonaliteitsfout $3{,}23\cdot10^{-16}$.
+	Alle gemeten fouten lagen onder de gekozen tolerantie van
+	$100$ keer de machine-epsilon.
+
+	De functies \texttt{solve\_grams1}, \texttt{solve\_grams2} en \texttt{solve\_qr} lossen het stelsel \(Ax=b\) op via een	QR-ontbinding \(A=QR\). Door \(QRx=b\) links te vermenigvuldigen met \(Q^*\) en \(Q^*Q=I\) te gebruiken, krijgen we
+	\[
+	Rx=Q^*b.
+	\]
+	Omdat \(R\) bovendriehoekig is, kan MATLAB dit stelsel oplossen met achterwaartse substitutie via de backslash-operator.
+	
+	De functie \texttt{solve\_grams1} in codefragment~\ref{code:opdracht5.1} berekent \(Q\) en \(R\) met de gemodificeerde Gram-Schmidt-methode via \texttt{grams1}. De functie \texttt{solve\_grams2} in
+	codefragment~\ref{opdracht:5.2} gebruikt de klassieke Gram-Schmidt-methode via \texttt{grams2}. De functie \texttt{solve\_qr} in codefragment~\ref{opdracht:5.3} gebruikt de ingebouwde MATLAB-functie \texttt{qr} om \(Q\) en \(R\) te berekenen.
+	
+	Figuur~\ref{fig:grafiek} toont $|r_{jj}|$ voor de matrix $A$ uit
+	\texttt{data1.mat}. We nemen de absolute waarde omdat het teken van de
+	diagonaalelementen afhangt van de tekenkeuze in de QR-factorisatie.
+	De stippellijn is de opgegeven referentie $2^{-j}$ (\bron{practicum}{KU Leuven Kulak, 2026}). De code staat in
+	codefragment~\ref{code:opdracht6}.
+
+	\begin{figure}[htbp]
+		\centering
+		\includegraphics[width=0.8\linewidth]{src/grafiek}
+		\caption{Diagonaalelementen $|r_{jj}|$ voor \texttt{grams1}, \texttt{grams2}
+		en \texttt{qr} op \texttt{data1.mat}, met referentie $2^{-j}$.}
+		\label{fig:grafiek}
+	\end{figure}
+
+	Voor de meegeleverde matrix is $|r_{11}|\approx 0{,}0528$ voor de
+	ingebouwde \texttt{qr}, terwijl de referentie bij $j=1$ gelijk is aan
+	$0{,}5$. Die eerste QR-waarde is ook rechtstreeks te controleren als
+	de 2-norm van de eerste kolom van $A$. De grootste singuliere waarden
+	van $A$ volgen wel de reeks $2^{-j}$.
+
+	De curve van \texttt{grams1} valt bijna samen met die van \texttt{qr}.
+	Beide dalen tot ongeveer $j=50$ en vlakken daarna af rond $10^{-17}$.
+	Bij \texttt{grams2} buigt de curve al rond $j=27$ af en komen de
+	diagonaalelementen vanaf daar veel hoger uit. Afgaand op de
+	overeenkomst met \texttt{qr} is \texttt{grams1} hier de nauwkeurigste
+	van de twee eigen implementaties.
+
+	Bij klassiek Gram-Schmidt (\texttt{grams2}) wordt elke
+	projectiecoëfficiënt berekend met de oorspronkelijke kolom. Zodra de
+	berekende basisvectoren door afronding hun orthogonaliteit verliezen,
+	kunnen die projecties componenten achterlaten in richtingen die
+	eerder al behandeld zijn. Gemodificeerd Gram-Schmidt
+	(\texttt{grams1}) berekent elke projectie met de resterende vector
+	na de vorige aftrekkingen. Daardoor heeft het verlies aan
+	orthogonaliteit hier minder invloed op de volgende diagonaalelementen.
+
+	Voor klassiek en gemodificeerd Gram-Schmidt schaalt de bovengrens
+	voor het verlies aan orthogonaliteit, onder de bijbehorende
+	voorwaarden, respectievelijk als $O(\eps\,\kappa(A)^2)$ en
+	$O(\eps\,\kappa(A))$ (\bron{bjorck}{Björck, 1967}; \bron{giraud}{Giraud et al., 2005}).
+
+	\section{Studie van de besproken methodes}
+
+	De drie matrices uit \texttt{data2.mat} zijn vierkant en
+	niet-symmetrisch. $A_1$ en $A_3$ zijn volledig gevuld. In $A_2$ is
+	$9{,}49\%$ van de elementen verschillend van nul.
+	De afmetingen en de conditiegetallen in de 2-norm zijn
+	\[
+	\begin{array}{c|c|c}
+	 & \text{afmetingen} & \kappa_2(A_i) \\
+	A_1 & 50\times 50 & 7{,}241\cdot 10^4 \\
+	A_2 & 200\times 200 & 1{,}273\cdot 10^3 \\
+	A_3 & 100\times 100 & 7{,}282\cdot 10^3
+	\end{array}
+	\]
+
+	Voor elke methode vergelijken we de berekende oplossing
+	$\widehat{x}_i$ met de meegeleverde oplossing $x_i$ via de
+	relatieve fout $\|\widehat{x}_i-x_i\|_2/\|x_i\|_2$.
+	De tijden zijn gemeten in MATLAB met \texttt{tic} en
+	\texttt{toc}. Na één opwarmoproep nemen we de mediaan van vijf
+	metingen. Het inlezen van de data en de foutberekening vallen buiten
+	de meting. Zie codefragment~\ref{code:opdracht7}.
+
+	\begin{table}[htbp]
+		\centering
+		\small
+		\begin{tabular}{lrrrrrr}
+			\toprule
+			& \multicolumn{2}{c}{$A_1$} & \multicolumn{2}{c}{$A_2$} & \multicolumn{2}{c}{$A_3$} \\
+			\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+			Methode & Fout & ms & Fout & ms & Fout & ms \\
+			\midrule
+			\texttt{solve\_inv}       & $1{,}20\cdot10^{-12}$ & 0,052 & $5{,}96\cdot10^{-14}$ & 0,276 & $2{,}00\cdot10^{-13}$ & 0,093 \\
+			\texttt{solve\_lu}        & $1{,}71\cdot10^{-4}$  & 0,747 & $1{,}05\cdot10^{-10}$ & 3,005 & $4{,}53\cdot10^{-4}$  & 0,429 \\
+			\texttt{solve\_lu\_pivot} & $1{,}70\cdot10^{-12}$ & 0,966 & $7{,}47\cdot10^{-14}$ & 2,893 & $8{,}09\cdot10^{-14}$ & 0,411 \\
+			\texttt{solve\_grams1}    & $7{,}21\cdot10^{-8}$  & 0,890 & $4{,}40\cdot10^{-12}$ & 5,672 & $2{,}12\cdot10^{-11}$ & 0,856 \\
+			\texttt{solve\_grams2}    & $2{,}87\cdot10^{-8}$  & 0,504 & $1{,}23\cdot10^{-11}$ & 5,972 & $7{,}90\cdot10^{-11}$ & 0,925 \\
+			\texttt{solve\_qr}        & $2{,}12\cdot10^{-12}$ & 0,058 & $1{,}10\cdot10^{-13}$ & 0,498 & $2{,}04\cdot10^{-13}$ & 0,156 \\
+			\bottomrule
+		\end{tabular}
+		\caption{Relatieve oplossingsfout en mediane rekentijd in milliseconden.}
+		\label{tab:opdracht7}
+	\end{table}
+
+	Tabel~\ref{tab:opdracht7} toont dat \texttt{solve\_inv},
+	\texttt{solve\_lu\_pivot} en \texttt{solve\_qr} bij elk stelsel fouten
+	van dezelfde grootteorde geven. Ze blijven telkens onder
+	\(\kappa_2(A_i)\,\eps\), de grootteorde die we door de conditie van het
+	stelsel kunnen verwachten. Voor \(A_1\) is dat bijvoorbeeld
+	\(1{,}6\cdot10^{-11}\). De andere drie methodes zitten er telkens boven,
+	dus daar verliest de methode zelf nauwkeurigheid.
+
+	Bij \texttt{solve\_lu} is de spil het eerste niet-nulelement, hoe klein
+	dat ook is. Een kleine spil geeft grote vermenigvuldigingsfactoren, die
+	de afrondingsfouten versterken. Met partiële pivotering zijn die
+	factoren in absolute waarde hoogstens 1. Daardoor daalt de fout bij
+	\(A_1\) van \(1{,}71\cdot10^{-4}\) naar \(1{,}70\cdot10^{-12}\), bij
+	\(A_2\) van \(1{,}05\cdot10^{-10}\) naar \(7{,}47\cdot10^{-14}\) en bij
+	\(A_3\) van \(4{,}53\cdot10^{-4}\) naar \(8{,}09\cdot10^{-14}\).
+
+	Bij \texttt{solve\_grams1} en \texttt{solve\_grams2} heeft de berekende
+	\(Q\) door afronding geen exact orthonormale kolommen meer. In
+	\(Rx=Q^*b\) gebruiken we \(Q^*\) in de plaats van \(Q^{-1}\), en dat mag
+	alleen als \(Q^*Q=I\). De afwijking van orthogonaliteit komt dus
+	rechtstreeks in de oplossing terecht en wordt bij het oplossen met
+	\(R\) nog versterkt. De ingebouwde \texttt{qr} geeft een \(Q\) die tot op
+	machineprecisie orthogonaal is en heeft dat probleem niet. Tussen
+	\texttt{grams1} en \texttt{grams2} is het verschil hier hoogstens een
+	factor vier, zonder vaste winnaar.
+
+	In deze metingen zijn de methodes met de ingebouwde \texttt{inv}
+	en \texttt{qr} het snelst. De tijden vergelijken zowel het
+	algoritme als de implementatie, want de eigen routines voeren
+	eliminatie of orthogonalisatie uit in MATLAB-lussen.
+
+	\section{Toepassing: Veelterm data-fitting}
+	
+	\subsection{Normaalvergelijkingen}
+	
+	De functie \texttt{kkb\_normaalvgl} in codefragment~\ref{code:opdracht8} berekent een kleinstekwadratenbenadering van de meetpunten \((x_i,y_i)\) met een veelterm van graad \(n\).
+	Ze bouwt de Vandermondematrix \(A\) op, met in rij \(i\) de waarden \(1,x_i,\ldots,x_i^n\). De meetwaarden \(y_i\) vormen de vector \(b\).
+
+	Met \(A^*=\overline{A}^{\,T}\) bedoelen we de hermitisch toegevoegde
+	van \(A\). We transponeren de matrix en nemen van elk element het
+	complex geconjugeerde. Voor de reële meetgegevens hier geldt dus
+	\(A^*=A^T\). De normaalvergelijkingen zijn \(A^*Ac=A^*b\).
+	De functie berekent \(G=A^*A\) en het rechterlid \(A^*b\). Met \texttt{chol} vindt ze een bovendriehoeksmatrix \(R\) waarvoor \(G=R^*R\). Ze lost eerst \(R^*z=A^*b\) op met voorwaartse substitutie en daarna \(Rc=z\) met achterwaartse substitutie via \texttt{asubst}.
+	De coëfficiënten in \(c\) staan van laagste naar hoogste macht. Om dezelfde volgorde als \texttt{polyfit} te krijgen, draait \texttt{flipud} de volgorde om en zet \verb|.'| de kolomvector om in een rijvector.
+	
+	Voor \(m\) meetpunten en \(k=n+1\) coëfficiënten kost de berekening van \(A^*A\) \(O(mk^2)\) bewerkingen. De berekening van \(A^*b\) kost \(O(mk)\), de Cholesky-factorisatie \(O(k^3)\) en elke substitutie \(O(k^2)\). Omdat \(m \geq k\), is de totale grootteorde \(O(mk^2)\).
+	
+
+	\subsection{QR-factorisatie}
+	
+	De functie \texttt{kkb\_qr} in codefragment~\ref{code:opdracht9} berekent een kleinstekwadratenbenadering van de meetpunten \((x_i,y_i)\) met een veelterm van graad \(n\). Ze bouwt een Vandermondematrix \(A\) op waarvan rij \(i\) de waarden \(x_i^n,x_i^{n-1},\ldots,x_i,1\) bevat. De meetwaarden \(y_i\) vormen de kolomvector \(b\).
+	
+	Met \verb|qr(A,'econ')| berekent de functie de compacte QR-factorisatie \(A=QR\). De kolommen van \(Q\) zijn orthonormaal en \(R\) is bovendriehoekig. Als \(A\) volle kolomrang heeft, volgt de kleinstekwadratenoplossing uit het stelsel \(Rc=Q^*b\). De functie berekent eerst \(Q^*b\) en lost daarna het stelsel op met de backslash-operator. De coëfficiënten in \(c\) staan door de volgorde van de kolommen van \(A\) al van hoogste naar laagste macht, zoals bij \texttt{polyfit}. Met \verb|c.'| zet de functie ze om in een rijvector.
+	
+	Voor \(m\) meetpunten en \(k=n+1\) coëfficiënten kost de QR-factorisatie \(O(mk^2)\) bewerkingen. De berekening van \(Q^*b\) kost \(O(mk)\) en de achterwaartse substitutie \(O(k^2)\). De totale grootteorde is dus \(O(mk^2)\), net als bij de normaalvergelijkingen. De QR-methode werkt rechtstreeks met \(A\). In paragraaf~\ref{sec:conditionering} leiden we af waarom het vormen van \(A^*A\) bij volle kolomrang het conditiegetal in de 2-norm kwadrateert.
+	
+	
+	
+	
+	\subsection{Optimale orde}
+	
+	\subsubsection{Invloed van de veeltermgraad}
+	
+	Figuur~\ref{fig:opdracht10} toont de elf meetpunten uit \texttt{data3.mat} samen met een veelterm van graad 1 en een veelterm van graad 10. De code staat in codefragment~\ref{code:opdracht10}.
+	
+	\begin{figure}[htbp]
+		\centering
+		\includegraphics[width=0.87\linewidth]{src/opdracht10.png}
+		\caption{Kleinstekwadratenbenaderingen van de meetpunten met veeltermen van graad 1 en 10. De verticale schaal verschilt per plot.}
+		\label{fig:opdracht10}
+	\end{figure}
+	
+	\clearpage
+	De rechte van graad 1 daalt licht en blijft over het hele interval tussen ongeveer \(0{,}27\) en \(0{,}45\). Ze mist daardoor zowel het plateau op hoogte 1 tussen \(x=0{,}3\) en \(x=0{,}6\) als de meetwaarden op hoogte 0 aan weerszijden. De graad is te laag om beide overgangen te modelleren.
+	
+	De veelterm van graad 10 gaat door alle elf meetpunten. Tussen de meetpunten slingert de curve sterk, vooral aan de randen. Zo zijn de meetwaarden bij \(x=0{,}9\) en \(x=1\) beide 0, terwijl de veelterm rond \(x=0{,}969\) daalt tot ongeveer \(-2{,}53\). De figuur toont dat een vrijwel nulresidu op de meetpunten kan samengaan met sterke schommelingen tussen die punten.
+	
+	
+	
+	
+\subsubsection{Conditionering van de normaalvergelijkingen}
+\label{sec:conditionering}
+
+De functie \texttt{kkb\_normaalvgl} past Cholesky-factorisatie toe op
+\(G=A^*A\). In exacte rekenkunde geldt voor elke vector \(z\)
+\[
+z^*Gz=\|Az\|_2^2.
+\]
+Daarom is \(G\) positief definiet als \(A\) volle kolomrang heeft. Voor
+een veelterm van graad \(n\) zijn daarvoor minstens \(n+1\) verschillende
+meetpunten \(x_i\) nodig. Een niet-nulle veelterm van graad hoogstens
+\(n\) kan immers hoogstens \(n\) verschillende nulpunten hebben.
+Bij minder dan \(n+1\) verschillende meetpunten is \(G\) singulier en
+kan de Cholesky-factorisatie met strikt positieve pivots niet worden
+uitgevoerd.
+
+Als \(A\) volle kolomrang heeft, zijn de eigenwaarden van \(G\) de
+kwadraten van de singuliere waarden van \(A\). Omdat \(G\) hermitisch en
+positief definiet is, volgt voor het conditiegetal in de 2-norm
+\[
+\kappa_2(A^*A)
+= \frac{\lambda_{\max}(A^*A)}{\lambda_{\min}(A^*A)}
+= \frac{\sigma_{\max}(A)^2}{\sigma_{\min}(A)^2}
+= \kappa_2(A)^2.
+\]
+
+Bij een hoge graad kunnen de kolommen van de Vandermondematrix bijna
+lineair afhankelijk worden. Daardoor kan \(\sigma_{\min}(A)\) klein
+worden ten opzichte van \(\sigma_{\max}(A)\). In de normaalvergelijkingen
+wordt die verhouding gekwadrateerd. Zodra de kleinste eigenwaarde van
+\(G\) van dezelfde grootteorde is als de afrondingsfouten bij het
+vormen van \(G\), kan de berekende matrix haar positieve definietheid
+verliezen. Ook tijdens de factorisatie kan afronding een niet-positieve
+pivot opleveren. Daardoor kan \texttt{chol} falen, zelfs als \(A\) in
+exacte rekenkunde volle kolomrang heeft. Een QR-factorisatie werkt
+rechtstreeks met \(A\) en vermijdt dit kwadrateren van het conditiegetal.
+
+\clearpage
+\subsubsection{Vergelijking van opeenvolgende veeltermbenaderingen}
+
+Voor de 50 meetpunten uit \texttt{data4.mat} berekenen we met
+\texttt{polyfit} en \texttt{kkb\_qr} de veeltermen van graad 1 tot en
+met 49. We evalueren elke veelterm op hetzelfde rooster van 1000
+equidistante punten op \([0,1]\). Voor beide methoden berekenen we dan
+\(\varepsilon_i=\|F^i-F^{i+1}\|_2\) voor \(i=1,\ldots,48\).
+Bij \texttt{polyfit} centreren en schalen we de \(x\)-waarden en
+gebruiken we dezelfde schaling bij de evaluatie. De functie
+\texttt{kkb\_qr} werkt met de oorspronkelijke \(x\)-waarden.
+De berekening staat in codefragment~\ref{code:opdracht12}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\linewidth]{src/opdracht12.png}
+    \caption{Verschil tussen benaderingen van graad \(i\) en \(i+1\)
+    voor beide methoden, met een logaritmische verticale as.}
+    \label{fig:opdracht12}
+\end{figure}
+
+In figuur~\ref{fig:opdracht12} vallen de curven tot ongeveer graad
+\(i=16\) vrijwel samen. De verschillen tussen opeenvolgende
+benaderingen dalen van enkele eenheden tot ongeveer \(10^{-13}\).
+Rond \(i=17\) bereiken beide curven waarden van de orde \(10^{-14}\).
+Vanaf daar lopen ze uiteen en bij hogere graden nemen de verschillen
+voor beide methoden weer toe. De toename begint bij \texttt{kkb\_qr}
+doorgaans eerder. Op de hoogste graden waarschuwt MATLAB ook voor een
+slechte conditionering bij \texttt{polyfit}.
+
+De waarden rond \(10^{-14}\) liggen dicht bij de nauwkeurigheid die we
+op dit rooster met dubbele precisie kunnen bereiken. Bij hoge graden
+maken de slecht geconditioneerde Vandermondematrices en de evaluatie
+van de veeltermen de berekening gevoelig voor afronding. Centreren en
+schalen beïnvloedt die gevoeligheid en speelt dus mee in het verschil
+tussen de twee curven. Een kleine \(\varepsilon_i\) geeft aan dat de
+twee opeenvolgende benaderingen op het rooster dicht bij elkaar liggen.
+
+
+	\subsubsection{Stopcriterium en gekozen graad}
+
+	De grafiek van opdracht 12 toont dat het verschil tussen
+	opeenvolgende fits eerst afneemt en op hoge graden opnieuw
+	toeneemt. We kiezen daarom de eerste graad $n$ waarvoor op het
+	rooster van 1000 punten geldt
+	\[
+	  \|F^{n+1}-F^n\|_2 \leq 10^{-13}\|F^n\|_2.
+	\]
+	De drempel schaalt mee met de grootte van de functiewaarden.
+	Op deze dataset komt ze overeen met een absolute marge van
+	ongeveer $2{,}4\cdot10^{-12}$, zodat we kunnen stoppen vóór de
+	toename van de verschillen bij hoge graden.
+
+	De functie \texttt{kkb\_polyfit\_optimal} gebruikt
+	\texttt{polyfit} op de originele $x$-waarden, zodat de
+	teruggegeven coëfficiënten rechtstreeks bruikbaar zijn met
+	\texttt{polyval(c,x)}. De \texttt{polyfit}-curve uit opdracht 12
+	gebruikt gecentreerde en geschaalde $x$-waarden. De grens uit het
+	stopcriterium hoeft daardoor niet op precies dezelfde plaats te
+	vallen als in die grafiek.
+
+	Op \texttt{data4.mat} kiest de functie in MATLAB graad $15$.
+	De fit van graad $16$ brengt op het rooster dus nog slechts een
+	kleine verandering ten opzichte van de fit van graad $15$.
+	In figuur~\ref{fig:opdracht12} dalen de verschillen tot ongeveer graad
+	$17$, zonder eerder plateau dat op meetruis wijst. Tot daar voegt een
+	hogere graad dus nog informatie toe. Daarom is een strenge drempel hier
+	verantwoord.
+
+	Een belangrijk nadeel is dat de drempel van $10^{-13}$ alleen geschikt
+	is voor vrijwel ruisvrije data. Bij metingen met ruis, zoals die van de
+	sensor uit de inleiding, dalen de verschillen niet veel verder dan het
+	ruisniveau en wordt de drempel normaal nooit bereikt. De functie geeft
+	dan de maximale graad terug, dus de interpolerende veelterm. Voor zulke
+	data moet de drempel boven het ruisniveau liggen.
+
+	Een enkele kleine verandering kan ook optreden wanneer een
+	volgende, hogere graad opnieuw een relevante term toevoegt.
+	Het resultaat hangt bovendien af van de tolerantie en het
+	evaluatierooster.
+	De uitvoering en de functie staan in
+	codefragmenten~\ref{code:opdracht12} en \ref{code:opdracht13}.
+
+	\section{Besluit}
+
+	Voor één rechterlid bespaart een rechtstreekse oplossing van \(Ax=b\)
+	het werk om de volledige inverse te berekenen. Bij de QR-ontbinding
+	bleek vooral de volgorde van de projecties belangrijk. Op onze kleine
+	complexe testmatrix reconstrueerden beide Gram-Schmidt-varianten
+	\(A\) zonder meetbare fout. Op \texttt{data1.mat} weken de absolute
+	diagonaalelementen van \(R\) bij klassiek Gram-Schmidt al rond
+	\(j=27\) duidelijk af van die van MATLAB. Bij gemodificeerd
+	Gram-Schmidt volgden ze de daling van de ingebouwde \texttt{qr}
+	tot ongeveer \(j=50\).
+
+	Bij de drie stelsels uit \texttt{data2.mat} gaf de keuze van de spil
+	het grootste verschil in nauwkeurigheid. Door het element met de grootste absolute
+	waarde in het resterende deel van de kolom te kiezen in plaats van het eerste niet-nulelement,
+	daalde de relatieve fout bij \(A_1\) en \(A_3\) met respectievelijk
+	ongeveer acht en tien grootteordes. De oplossing met de ingebouwde
+	\texttt{qr} was bij alle drie de stelsels ongeveer even nauwkeurig
+	als LU met partiële pivotering. In onze tijdmetingen was
+	\texttt{solve\_inv} telkens het snelst, gevolgd door \texttt{solve\_qr}.
+	De eigen LU- en Gram-Schmidt-functies voeren de berekeningen uit in
+	MATLAB-lussen, waardoor ook de implementatie de tijden beïnvloedt.
+
+	Voor de veeltermbenadering hebben de normaalvergelijkingen en de
+	QR-factorisatie dezelfde rekencomplexiteit \(O(mk^2)\) voor \(m\)
+	meetpunten en \(k\) coëfficiënten. Bij een slecht geconditioneerde
+	Vandermondematrix verkiezen we QR. Zo vermijden we dat het
+	conditiegetal wordt gekwadrateerd en de Cholesky-factorisatie door
+	afrondingsfouten kan mislukken.
+
+	Ook de graad bepaalt hoe bruikbaar de benadering is. Op
+	\texttt{data3.mat} miste de rechte het plateau, terwijl de veelterm
+	van graad 10 door alle meetpunten ging maar tussen de laatste twee
+	punten tot ongeveer \(-2{,}53\) daalde. Op \texttt{data4.mat} kozen
+	we daarom de graad op basis van de verandering op een rooster van
+	1000 punten. Bij graad 15 was het relatieve verschil met de volgende
+	graad voor het eerst kleiner dan of gelijk aan \(10^{-13}\). Voor dat rooster en die
+	tolerantie volstond dus graad 15.
+
+	\section*{Gebruik van GenAI}
+
+	We gebruikten generatieve AI om zinnen in dit verslag vlotter te
+	formuleren. Daarnaast stelden we vragen over de implementatie van
+	bepaalde numerieke methoden in MATLAB. We gebruikten generatieve AI
+	ook voor feedback op een eerdere versie van dit verslag en voor
+	tekstvoorstellen bij de bespreking van tabel~\ref{tab:opdracht7} en
+	van het stopcriterium.
+
+	\section*{Referenties}
+	\begingroup
+	\raggedright
+	\referentie{bjorck}Björck, Å. (1967). Solving linear least squares problems by Gram--Schmidt orthogonalization.
+	\emph{BIT Numerical Mathematics, 7}(1), 1--21.
+	\url{https://doi.org/10.1007/BF01934122}
+
+	\referentie{giraud}Giraud, L., Langou, J., Rozložník, M., \& van den Eshof, J. (2005).
+	Rounding error analysis of the classical Gram--Schmidt orthogonalization process.
+	\emph{Numerische Mathematik, 101}(1), 87--100.
+	\url{https://doi.org/10.1007/s00211-005-0615-4}
+
+	\referentie{practicum}KU Leuven Kulak. (2026).
+	\emph{Numerieke wiskunde. Practicum: Numerieke lineaire algebra}
+	[Practicumopgave, academiejaar 2026--2027].
+
+	\referentie{oefenzittingen}KU Leuven Kulak. (z.d.).
+	\emph{Numerieke wiskunde: MATLAB-code bij de oefenzittingen}
+	[\texttt{gauss1.m}, \texttt{gauss2.m} en \texttt{asubst.m}]. Toledo.
+
+	\referentie{inv}The MathWorks, Inc. (z.d.-a). \emph{inv: Matrix inverse}.
+	Geraadpleegd op 7 december 2026, van
+	\url{https://www.mathworks.com/help/matlab/ref/inv.html}
+
+	\referentie{mldivide}The MathWorks, Inc. (z.d.-b).
+	\emph{mldivide, \textbackslash: Solve systems of linear equations \(Ax=B\) for \(x\)}.
+	Geraadpleegd op 7 december 2026, van
+	\url{https://www.mathworks.com/help/matlab/ref/double.mldivide.html}
+	\par\endgroup
+	\clearpage
+
+	\appendix
+	\section{MATLAB-code}
+
+	De scripts staan in de map \texttt{src}, de functies die ze oproepen in
+	\texttt{src/util} en de databestanden \texttt{data1.mat} tot en met
+	\texttt{data4.mat} in \texttt{src/data}. De scripts voegen
+	\texttt{util} zo nodig zelf toe aan het MATLAB-pad. Open de map
+	\texttt{src} in MATLAB en typ de naam van het script.
+
+	\begin{center}
+	\begin{tabular}{lll}
+		\toprule
+		Script & Opdracht & Resultaat \\
+		\midrule
+		\texttt{controle\_grams} & 4 & controle van \texttt{grams1} en \texttt{grams2} \\
+		\texttt{grafiek} & 6 & figuur~\ref{fig:grafiek} \\
+		\texttt{drv\_solve} & 7 & tabel~\ref{tab:opdracht7} en de eigenschappen van \(A_1\), \(A_2\) en \(A_3\) \\
+		\texttt{opdracht10} & 10 & figuur~\ref{fig:opdracht10} \\
+		\texttt{drv\_optimal} & 12 en 13 & figuur~\ref{fig:opdracht12} en de gekozen graad \\
+		\bottomrule
+	\end{tabular}
+	\end{center}
+	
+	\subsection{Oplossen door inverteren}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{solve\_inv.m}}, label={code:1}]{src/util/solve_inv.m}
+	
+	\subsection{Oplossen door LU-ontbinding}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{solve\_lu.m}}, label={code:2}]{src/util/solve_lu.m}
+	
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{solve\_lu\_pivot.m}}, label={code:3}]{src/util/solve_lu_pivot.m}
+	
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{gauss1.m}}, label={code:gauss1}]{src/util/gauss1.m}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{gauss2.m}}, label={code:gauss2}]{src/util/gauss2.m}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{asubst.m}}, label={code:asubst}]{src/util/asubst.m}
+
+	\subsection{Oplossen door QR-ontbinding}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{grams1.m}}, label={code:4}]{src/util/grams1.m}
+
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{grams2.m}}, label={code:5}]{src/util/grams2.m}
+
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{controle\_grams.m}}, label={code:opdracht4}]{src/controle_grams.m}
+
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{solve\_grams1.m}}, label={code:opdracht5.1}]{src/util/solve_grams1.m}
+	
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{solve\_grams2.m}}, label={opdracht:5.2}]{src/util/solve_grams2.m}
+	
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{solve\_qr.m}}, label={opdracht:5.3}]{src/util/solve_qr.m}
+	
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{grafiek.m}}, label={code:opdracht6}]{src/grafiek.m}
+	
+
+
+	
+	
+	\subsection{Vergelijking van de zes stelseloplossers}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{drv\_solve.m}}, label={code:opdracht7}]{src/drv_solve.m}
+
+	\subsection{Oplossen door normaalvergelijkingen}
+		\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{kkb\_normaalvgl.m}}, label={code:opdracht8}]{src/util/kkb_normaalvgl.m}
+		
+	\subsection{Oplossen door QR-factorisatie}
+		\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, caption={\texttt{kkb\_qr.m}}, label={code:opdracht9}]{src/util/kkb_qr.m}
+	
+	\subsection{Invloed van de veeltermgraad}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{opdracht10.m}}, label={code:opdracht10}]{src/opdracht10.m}
+	
+	
+
+	\subsection{Vergelijking van opeenvolgende veeltermbenaderingen}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{drv\_optimal.m}}, label={code:opdracht12}]{src/drv_optimal.m}
+
+
+
+
+
+
+\subsection{Keuze van de veeltermgraad}
+	\lstinputlisting[language=Matlab, basicstyle=\ttfamily\small, breaklines=true, caption={\texttt{kkb\_polyfit\_optimal.m}}, label={code:opdracht13}]{src/util/kkb_polyfit_optimal.m}
+
+\end{document}
